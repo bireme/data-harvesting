@@ -96,16 +96,24 @@ def normalize_pagination(pages):
 def parse_identifiers(identifiers):
     record_info = {}
 
+    if isinstance(identifiers, (str, dict)):
+        identifiers = [identifiers]
+
     for identifier in identifiers:
-        if is_doi(identifier):
-            record_info['doi'] = identifier
-        elif is_article_url(identifier):
-            record_info['url'] = identifier
-        """else:
-            if 'identifier' in record_info:
-                record_info['identifier'].append(identifier.text)
-            else:
-                record_info['identifier'] = [identifier.text]"""
+        if isinstance(identifier, str):
+            text = identifier
+        elif isinstance(identifier, dict):
+            text = identifier.get('#text', '')
+        else:
+            text = getattr(identifier, 'text', '')
+
+        if not isinstance(text, str):
+            continue
+
+        if is_doi(text):
+            record_info['doi'] = text
+        elif is_article_url(text):
+            record_info['url'] = text
 
     return record_info
 
