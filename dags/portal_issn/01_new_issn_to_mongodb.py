@@ -126,6 +126,35 @@ def process_issn_search_strategies():
             raise
 
 
+def fetch_usca_mp():
+    logger = logging.getLogger("airflow.task")
+
+    mongo_hook = MongoHook(mongo_conn_id="mongo")
+    client = mongo_hook.get_conn()
+    target_collection = client["TITLE"]["portal_issn_novos"]
+    target_collection.create_index("issn", unique=True, sparse=True)
+
+    sources = (
+        "LATINDEX,OPENALEX,CROSSREF,FATCAT,SUDOC,ROAD,ZDB,EZB,DOI,DOAJ,"
+        "SCOPUS,PUBMED,CABABSTRACTS,GLOBALHEALTH,SHERPA*,web of science"
+    )
+    search_filters = [
+        "MUST=country=CAN,USA",
+        "MUST=su2=Medical+sciences",
+        "SHOULD=su2=Psychology",
+        f"MUST=srcname={sources}",
+        "MUST=pubstat=c",
+    ]
+
+    with requests.Session() as session:
+        jwt_token = fetch_jwt_token(session)
+        fetch_and_store_strategy(
+            session, jwt_token, search_filters, target_collection, logger
+        )
+
+    logger.info("Coleta USCA_MP concluída.")
+
+
 default_args = {
     "owner": "airflow",
     "retries": 0,
@@ -144,3 +173,10 @@ with DAG(
         task_id="process_issn_search_strategies_task",
         python_callable=process_issn_search_strategies,
     )
+
+    fetch_usca_mp_task = PythonOperator(
+        task_id="fetch_USCA_MP",
+        python_callable=fetch_usca_mp,
+    )
+
+    fetch_usca_mp_task >> process_issn_task
