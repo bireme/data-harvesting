@@ -175,7 +175,7 @@ def transform_ojs_data(coll_name, id_offset):
         logger.warning(f"Journal title missing for {journal_id}. Aborting task.")
         return
     
-    records = collection.find({})
+    records = collection.find({}, no_cursor_timeout=True)
     for record in records:
         doc = get_doc_template('analytic')
         doc_source = get_doc_template('source')
