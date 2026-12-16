@@ -28,10 +28,11 @@ def process_issn_records():
 
     mongo_hook = MongoHook(mongo_conn_id="mongo")
     client = mongo_hook.get_conn()
-    db = client["TITLE"]
+    db_source = client["ISSN_ADM"]
+    db_target = client["TITLE"]
     
-    source_collection = db["current"]
-    target_collection = db["portal_issn"]
+    source_collection = db_source["issn_medline"]
+    target_collection = db_target["portal_issn_novos"]
     target_collection.create_index("issn", unique=True)
 
     query = {
@@ -54,7 +55,7 @@ def process_issn_records():
                         logger.error(f"Failed to fetch JWT token at index {index}: {e}")
                         raise
 
-                issn = record.get("issn")
+                issn = record.get("ISSN")
                 if not issn or not str(issn).strip():
                     continue
 
