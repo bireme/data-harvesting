@@ -33,7 +33,7 @@ def process_issn_records():
     
     source_collection = db_source["issn_medline"]
     target_collection = db_target["portal_issn_novos"]
-    target_collection.create_index("issn", unique=True)
+    target_collection.create_index("issn", unique=True, sparse=True)
 
     query = {
         "status": "C",
