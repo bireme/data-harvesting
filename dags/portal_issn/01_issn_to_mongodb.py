@@ -36,12 +36,14 @@ def process_issn_records():
     target_collection.create_index("issn", unique=True, sparse=True)
 
     query = {
-        "status": "C",
-        "issn": {
+        "ISSN": {
             "$exists": True,
             "$nin": [None, "", " "]
         }
     }
+    total_records = source_collection.count_documents(query)
+    logger.info("Total records found in source_collection: %s", total_records)
+
     cursor = source_collection.find(query, no_cursor_timeout=True).batch_size(100)
 
     jwt_token = None
